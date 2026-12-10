@@ -1,146 +1,61 @@
-# Vědci zjistili - Newsletter Web
+# Vědci zjistili
 
-Informační web s kompletním newsletter systémem pro sdílení vědeckých objevů.
+Web [vedcizjistili.cz](https://vedcizjistili.cz) převádí čerstvé vědecké studie do čtivých článků. Text a ilustraci navrhne AI, editor je upraví a publikuje. K webu patří newsletter s ověřením emailu a krátké redakční glosy.
 
-## 🚀 Funkce
+## Jak to funguje
 
-- **Newsletter systém** s double opt-in ověřením
-- **Admin rozhraní** pro správu článků a odběratelů  
-- **Rich text editor** pro vytváření článků
-- **Email templates** s responzivním designem
-- **Statistiky a reporting**
-- **Unsubscribe systém**
+- **Veřejný web** je statické HTML + vanilla JavaScript. Články, glosy a stránku O projektu čte přímo ze Supabase.
+- **Admin** (`/admin.html`) chrání přihlášení přes Supabase Auth. V adminu se generují koncepty z AI, upravují a publikují články, spravují glosy a rozesílá newsletter.
+- **Netlify Functions** (`netlify/functions/`) dělají všechno, co potřebuje tajný klíč: psaní článku (Anthropic API), ilustrace (OpenAI Images), emaily (Resend). Funkce volané z adminu pustí jen přihlášeného uživatele.
 
-## 📋 Požadavky
+Podrobnosti: `CLAUDE.md` (kontext a pravidla), `DRAFT-PIPELINE.md` (AI pipeline), `SECURITY-SETUP.md` (RLS a přihlášení).
 
-- Node.js 16+
-- Supabase účet
-- Resend.com účet (pro emaily)
+## Soubory
 
-## ⚡ Rychlé spuštění
+```
+index.html            homepage a stránka článku (?clanek=slug)
+archiv.html           seznam všech článků
+about.html            O projektu (text se edituje v adminu)
+verify-email.html     potvrzení odběru newsletteru
+unsubscribe.html      odhlášení z newsletteru
+admin.html            administrace
+styles.css            styly webu (admin z nich bere hlavičku a patičku)
 
-### 1. Klonování a instalace
-```bash
-git clone <repository-url>
-cd vedci
-npm install
+config.js             adresa Supabase a veřejný anon klíč
+database.js           všechny dotazy do databáze (třída ArticleDatabase)
+homepage.js           logika homepage a stránky článku
+auth.js               přihlášení do adminu
+admin-images.js       zmenšování obrázků na WebP, úklid úložiště
+admin-backup.js       ruční záloha dat a obrázků
+newsletter-generator.js + newsletter-template.html    email s článkem
+resend-email.js       odeslání newsletteru přes Netlify funkci
+verification-email-template.html                       ověřovací email
+
+netlify/functions/
+  generate-draft-background.js          AI koncept článku (+ obrázek)
+  generate-article-image-background.js  nový obrázek k existujícímu článku
+  generate-image.js                     samostatné generování obrázku (zatím nevyužité)
+  send-email.js                         ověřovací email novému odběrateli
+  send-newsletter.js                    rozesílka newsletteru
+  auth-middleware.js                    ověření přihlášení, rate limit
+
+migrations/, *.sql    SQL skripty pro Supabase (spouští se ručně v SQL Editoru)
 ```
 
-### 2. Konfigurace databáze (Supabase)
+## Lokální spuštění
 
-1. Vytvoř projekt na [supabase.com](https://supabase.com)
-2. Spusť SQL skripty v tomto pořadí:
-   ```sql
-   -- database-setup.sql
-   -- database-update.sql  
-   -- newsletter-setup.sql
-   -- newsletter-verification-update.sql
-   ```
-
-### 3. Konfigurace emailů (Resend)
-
-1. Vytvoř účet na [resend.com](https://resend.com)
-2. Ověř svou doménu v Resend dashboard
-3. Získej API klíč
-
-### 4. Konfigurace aplikace
-
-Aktualizuj `config.js`:
-
-```javascript
-const SUPABASE_CONFIG = {
-    url: 'https://your-project.supabase.co',
-    anonKey: 'your-anon-key'
-};
-
-const RESEND_CONFIG = {
-    apiKey: 'your-resend-api-key',
-    fromEmail: 'newsletter@your-domain.com',
-    fromName: 'Vědci zjistili'
-};
-```
-
-### 5. Spuštění serveru
+Web nepotřebuje build. Stačí ho servírovat jako statické soubory:
 
 ```bash
-npm start
+python3 -m http.server 8000
 ```
 
-Web běží na `http://localhost:8000`
+Pak otevři `http://localhost:8000`. Data se čtou z produkční Supabase. Netlify funkce (generování z AI, emaily) lokálně běží jen přes `netlify dev`.
 
-## 🎯 Použití
+## Nastavení na Netlify
 
-### Administrace
-- Přejdi na `/admin.html`
-- Přihlášení: `milos` / `vedci2025!`
-- Publikuj články, spravuj odběratele, odesílej newsletter
+Proměnné prostředí: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE`, `RESEND_API_KEY`. Volitelné modely a jejich výchozí hodnoty popisuje `CLAUDE.md`.
 
-### Newsletter
-- Uživatelé se registrují na hlavní stránce
-- Dostanou ověřovací email
-- Po kliknutí na odkaz začnou dostávat newsletter
-- Mohou se odhlásit pomocí unsubscribe linku
+## Databáze
 
-## 📁 Struktura souborů
-
-```
-vedci/
-├── index.html              # Hlavní stránka
-├── admin.html              # Admin rozhraní
-├── archiv.html             # Archiv článků
-├── about.html              # O projektu
-├── verify-email.html       # Ověření emailu
-├── unsubscribe.html        # Odhlášení z newsletteru
-├── styles.css              # Styly
-├── config.js               # Konfigurace
-├── database.js             # Databázové funkce
-├── newsletter-generator.js  # Email templates
-├── resend-email.js         # Email služba
-├── server.js               # Node.js server
-└── templates/
-    ├── newsletter-template.html
-    └── verification-email-template.html
-```
-
-## 🔧 Pokročilá konfigurace
-
-### Produkční nasazení
-
-1. **Nahraj na web hosting** (Netlify, Vercel, vlastní server)
-2. **Aktualizuj URLs** v config.js na produkční domény
-3. **Nastavit SSL** certifikát
-4. **Ověř doménu** v Resend pro lepší deliverability
-
-### Customizace
-
-- **Email templates**: Upravit soubory v `templates/`
-- **Styly**: Upravit `styles.css`
-- **Přihlášení admin**: Změnit v `admin.html` (řádek ~225)
-
-## 📊 Databázové tabulky
-
-- `articles` - Články s obsahem a metadaty
-- `pages` - Statické stránky (O projektu)
-- `newsletter_subscribers` - Odběratelé s ověřovacími tokeny
-- `newsletter_emails` - Log odeslaných emailů
-
-## 🛠 Technologie
-
-- **Frontend**: Vanilla JavaScript, HTML5, CSS3
-- **Backend**: Node.js, Express
-- **Databáze**: Supabase (PostgreSQL)
-- **Emaily**: Resend.com
-- **Editor**: Quill.js
-- **Analytics**: Google Analytics 4
-
-## 📝 License
-
-MIT License
-
-## 🤝 Přispívání
-
-Pull requesty vítány! Pro větší změny prosím nejdříve otevřete issue.
-
-## 📞 Podpora
-
-Pro otázky kontaktujte: [váš-email]
+Tabulky `articles`, `glosas`, `pages`, `newsletter_subscribers`, `newsletter_emails`. Veřejnost čte jen publikované články (viz `migrations/2026-11-10-hide-drafts.sql`), zápis má jen přihlášený admin.
