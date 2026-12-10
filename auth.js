@@ -148,42 +148,6 @@ class AuthManager {
     }
 
     /**
-     * Vytvoření nového admin uživatele (pouze pro setup)
-     * POZNÁMKA: V produkci by toto mělo být voláno pouze z bezpečného prostředí
-     */
-    async createAdminUser(email, password) {
-        try {
-            const { data, error } = await this.supabaseClient.auth.signUp({
-                email: email,
-                password: password,
-                options: {
-                    data: {
-                        role: 'admin'
-                    }
-                }
-            });
-
-            if (error) {
-                console.error('Create admin user error:', error);
-                throw error;
-            }
-
-            console.log('Admin user created:', data.user.email);
-
-            return {
-                success: true,
-                user: data.user
-            };
-        } catch (error) {
-            console.error('Error in createAdminUser:', error);
-            return {
-                success: false,
-                error: error.message || 'Chyba při vytváření admin účtu'
-            };
-        }
-    }
-
-    /**
      * Reset hesla - odeslání reset emailu
      */
     async resetPassword(email) {

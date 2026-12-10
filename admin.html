@@ -385,16 +385,6 @@
 
     </style>
     
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1VKMTJ7HFT"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-1VKMTJ7HFT');
-    </script>
-    
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
@@ -408,13 +398,13 @@
 </head>
 <body>
     <header>
-        <div class="container">
-            <h1><a href="index.html" style="text-decoration: none; color: inherit;">Vědci zjistili</a></h1>
+        <div class="header-content">
+            <a href="index.html" class="site-title">Vědci zjistili</a>
             <nav>
-                <a href="index.html">Domů</a>
-                <a href="archiv.html">Archív</a>
+                <a href="index.html">Články</a>
+                <a href="archiv.html">Archiv</a>
                 <a href="about.html">O projektu</a>
-                <a href="admin.html">Administrace</a>
+                <a href="admin.html" aria-current="page">Administrace</a>
             </nav>
         </div>
     </header>
@@ -444,19 +434,9 @@
         <div class="container">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
                 <h2 style="color: #2c3e50; font-weight: 300;">Administrace</h2>
-                <div style="display: flex; gap: 1rem; align-items: center;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <label for="newsletter-toggle" style="color: #2c3e50; font-size: 0.9rem;">Newsletter sekce:</label>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="newsletter-toggle" checked>
-                            <span class="slider"></span>
-                        </label>
-                        <span id="newsletter-status" style="color: #27ae60; font-size: 0.9rem; font-weight: 500;">Zapnuto</span>
-                    </div>
-                    <button onclick="logout()" style="padding: 0.5rem 1rem; background: #95a5a6; color: white; border: none; border-radius: 4px; cursor: pointer;">
-                        Odhlásit se
-                    </button>
-                </div>
+                <button onclick="logout()" style="padding: 0.5rem 1rem; background: #95a5a6; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    Odhlásit se
+                </button>
             </div>
 
             <!-- ============= TABY ============= -->
@@ -845,8 +825,8 @@
     </main>
 
     <footer>
-        <div class="container">
-            <p>&copy; 2025 Vědci zjistili. Každý den něco nového.</p>
+        <div class="footer-content">
+            <p>&copy; Vědci zjistili</p>
         </div>
     </footer>
 
@@ -940,8 +920,15 @@
             initializeAdminContent();
         }
 
-        // Inicializace admin obsahu
+        // Inicializace admin obsahu – jen jednou za načtení stránky.
+        // Supabase posílá událost SIGNED_IN i při návratu do záložky; dřív se pak
+        // znovu vytvářely editory glos (dvojitá lišta), zdvojovaly se posluchače
+        // (glosa se uložila dvakrát) a přepsala se rozepsaná stránka O projektu.
+        let adminInitialized = false;
         function initializeAdminContent() {
+            if (adminInitialized) return;
+            adminInitialized = true;
+
             // Použití existujícího globálního Supabase klienta
             // (už byl vytvořen v DOMContentLoaded)
             if (!supabaseClient) {
@@ -951,9 +938,6 @@
 
             // Inicializace databáze třídy s existujícím klientem
             window.articleDB.init(supabaseClient);
-            
-            // Inicializace newsletter toggle
-            initializeNewsletterToggle();
 
             // Inicializace Quill editorů a načtení článků
             if (!window.quill) {
@@ -2165,51 +2149,6 @@
             setTimeout(() => {
                 element.style.display = 'none';
             }, 5000);
-        }
-
-        // Newsletter toggle funkcionalita
-        function initializeNewsletterToggle() {
-            const toggle = document.getElementById('newsletter-toggle');
-            const status = document.getElementById('newsletter-status');
-            
-            // Načtení stavu z localStorage
-            const isEnabled = localStorage.getItem('newsletter-enabled') !== 'false';
-            toggle.checked = isEnabled;
-            updateNewsletterStatus(isEnabled);
-            
-            // Event listener pro změnu
-            toggle.addEventListener('change', function() {
-                const enabled = this.checked;
-                localStorage.setItem('newsletter-enabled', enabled.toString());
-                updateNewsletterStatus(enabled);
-                updateMainPageNewsletter(enabled);
-            });
-        }
-        
-        function updateNewsletterStatus(enabled) {
-            const status = document.getElementById('newsletter-status');
-            if (enabled) {
-                status.textContent = 'Zapnuto';
-                status.style.color = '#27ae60';
-            } else {
-                status.textContent = 'Vypnuto';
-                status.style.color = '#e74c3c';
-            }
-        }
-        
-        function updateMainPageNewsletter(enabled) {
-            // Pošleme zprávu do parent window (pokud je admin otevřený v iframe)
-            // nebo aktualizujeme pomocí postMessage API
-            try {
-                if (window.opener && !window.opener.closed) {
-                    window.opener.postMessage({
-                        type: 'newsletter-toggle',
-                        enabled: enabled
-                    }, window.location.origin);
-                }
-            } catch (error) {
-                console.log('Nelze komunikovat s parent window:', error);
-            }
         }
 
         // ========== SPRÁVA GLOS ==========

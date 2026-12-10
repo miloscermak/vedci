@@ -38,8 +38,9 @@ class ArticleDatabase {
         }
     }
 
-    // Získání všech publikovaných článků pro archív (seřazené podle data).
-    // Pro admin (sekce Drafty) použij getAllDrafts() nebo getAllArticlesIncludingDrafts().
+    // Získání všech publikovaných článků pro archiv (seřazené podle data).
+    // Jen sloupce pro seznam – plný text by archiv zbytečně zpomaloval.
+    // Pro admin použij getAllDrafts() nebo getAllArticlesIncludingDrafts().
     async getAllArticles() {
         try {
             if (!this.supabase) {
@@ -49,7 +50,7 @@ class ArticleDatabase {
 
             const { data, error } = await this.supabase
                 .from('articles')
-                .select('*')
+                .select('id, title, slug, date, excerpt')
                 .eq('status', 'published')
                 .order('date', { ascending: false });
 
@@ -66,6 +67,7 @@ class ArticleDatabase {
     }
 
     // Získání všech článků včetně draftů (pro admin přehled).
+    // Bez obsahu a textu studie – u AI draftů má study_source klidně megabajt.
     async getAllArticlesIncludingDrafts() {
         try {
             if (!this.supabase) {
@@ -75,7 +77,7 @@ class ArticleDatabase {
 
             const { data, error } = await this.supabase
                 .from('articles')
-                .select('*')
+                .select('id, title, slug, date, status, generated_by, image_url, updated_at')
                 .order('updated_at', { ascending: false });
 
             if (error) {
@@ -90,7 +92,8 @@ class ArticleDatabase {
         }
     }
 
-    // Získání draftů pro admin sekci „Rozpracované drafty".
+    // Seznam draftů – admin ho při generování z AI kontroluje každých 5 s,
+    // proto jen pár sloupců.
     async getAllDrafts() {
         try {
             if (!this.supabase) {
@@ -100,7 +103,7 @@ class ArticleDatabase {
 
             const { data, error } = await this.supabase
                 .from('articles')
-                .select('*')
+                .select('id, title, generated_by, updated_at')
                 .eq('status', 'draft')
                 .order('updated_at', { ascending: false });
 
@@ -260,6 +263,9 @@ class ArticleDatabase {
 
     // Aktualizace existujícího článku.
     // Status nikdy nemění — k tomu slouží publishDraft() / unpublishArticle().
+    // Slug se přepočítá z titulku jen u konceptu. Publikovaný článek si adresu
+    // nechává, i když se změní titulek – odkaz už mohl jít do newsletteru
+    // nebo na sociální sítě. Dřív se URL měnila při každé úpravě.
     async updateArticle(id, articleData) {
         try {
             if (!this.supabase) {
@@ -267,7 +273,20 @@ class ArticleDatabase {
                 return { success: false, error: 'Supabase klient není inicializován' };
             }
 
-            const slug = this.generateSlug(articleData.title);
+            const { data: current, error: currentError } = await this.supabase
+                .from('articles')
+                .select('status, slug')
+                .eq('id', id)
+                .single();
+
+            if (currentError) {
+                console.error('Chyba při načítání článku před úpravou:', currentError);
+                return { success: false, error: currentError.message };
+            }
+
+            const slug = current.status === 'published' && current.slug
+                ? current.slug
+                : this.generateSlug(articleData.title);
 
             const updatePayload = {
                 title: articleData.title,
@@ -597,7 +616,6 @@ class ArticleDatabase {
                 return [];
             }
 
-            console.log('🔍 Načetl jsem ověřené aktivní subscribery z DB:', data);
             return data || [];
         } catch (error) {
             console.error('Chyba při komunikaci s databází:', error);
@@ -707,7 +725,7 @@ class ArticleDatabase {
 
             const { data: subscribersData, error: subscribersError } = await this.supabase
                 .from('newsletter_subscribers')
-                .select('is_active');
+                .select('is_active, verified');
 
             if (subscribersError) {
                 console.error('Chyba při načítání statistik subscriberů:', subscribersError);
@@ -724,7 +742,8 @@ class ArticleDatabase {
             }
 
             const totalSubscribers = subscribersData ? subscribersData.length : 0;
-            const activeSubscribers = subscribersData ? subscribersData.filter(s => s.is_active).length : 0;
+            // Aktivní = ti, kterým newsletter opravdu odejde (getActiveSubscribers chce i ověření)
+            const activeSubscribers = subscribersData ? subscribersData.filter(s => s.is_active && s.verified).length : 0;
             const totalEmailsSent = emailsData ? emailsData.length : 0;
             const totalRecipients = emailsData ? emailsData.reduce((sum, email) => sum + (email.recipients_count || 0), 0) : 0;
 
@@ -860,9 +879,11 @@ class ArticleDatabase {
 
             const { data, error } = await this.supabase
                 .from('newsletter_subscribers')
-                .insert([{ 
+                .insert([{
                     email: email,
-                    is_active: true 
+                    // Bez ověření by ho getActiveSubscribers vynechal a newsletter by mu nikdy nepřišel
+                    verified: true,
+                    is_active: true
                 }])
                 .select();
 
