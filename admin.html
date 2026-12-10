@@ -15,9 +15,14 @@
             max-width: 1080px;
         }
 
-        /* Na adminu header nemusí být sticky – jen ukusuje třetinu obrazovky. */
+        /* Na adminu header nemusí být sticky a je široký jako obsah. */
         body header {
             position: static;
+        }
+
+        body header .header-content,
+        body footer .footer-content {
+            max-width: 1080px;
         }
 
         /* Ovládací prvky adminu píšeme bezpatkově a menší než text článků. */

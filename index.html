@@ -4,10 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vědci zjistili</title>
-    
+    <meta name="description" content="Čerstvé vědecké studie srozumitelně a čtivě. Popularizace vědy s pomocí AI, každý text projde lidskýma očima.">
+
+    <!-- Náhled při sdílení odkazu -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Vědci zjistili">
+    <meta property="og:title" content="Vědci zjistili">
+    <meta property="og:description" content="Čerstvé vědecké studie srozumitelně a čtivě.">
+    <meta property="og:url" content="https://vedcizjistili.cz/">
+    <meta property="og:locale" content="cs_CZ">
+
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317191e'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' font-weight='700' fill='%23fff' text-anchor='middle'%3EV%3C/text%3E%3Ccircle cx='25' cy='21' r='2.2' fill='%230066cc'/%3E%3C/svg%3E">
+
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-1VKMTJ7HFT"></script>
     <script>
@@ -17,14 +30,10 @@
 
       gtag('config', 'G-1VKMTJ7HFT');
     </script>
-    
-    <!-- Styly -->
+
     <link rel="stylesheet" href="styles.css">
-    
-    <!-- Supabase -->
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    
-    <!-- Config a Database -->
     <script src="config.js"></script>
     <script src="database.js"></script>
 </head>
@@ -33,60 +42,57 @@
         <div class="header-content">
             <a href="index.html" class="site-title">Vědci zjistili</a>
             <nav>
-                <a href="index.html">Články</a>
+                <a href="index.html" aria-current="page">Články</a>
                 <a href="archiv.html">Archiv</a>
                 <a href="about.html">O projektu</a>
             </nav>
         </div>
     </header>
-    
+
     <main class="container">
         <!-- Hlavní článek s velkým obrázkem -->
         <div id="featured-article-container" class="loading">
-            Načítání nejnovějšího článku...
+            Načítání nejnovějšího článku…
         </div>
-        
+
         <!-- Glosa -->
-        <div id="glosa-container">
-            <!-- Dynamicky generováno -->
-        </div>
-        
+        <div id="glosa-container"></div>
+
         <!-- Další 2 články s náhledy -->
-        <section id="articles-with-images" class="articles-with-images">
-            <!-- Dynamicky generováno -->
-        </section>
-        
+        <section id="articles-with-images" class="articles-with-images" hidden></section>
+
         <!-- Zbylé články jako jednoduchý seznam -->
         <section class="articles-list">
             <h2 class="section-title">Další články</h2>
             <div id="simple-articles-list" class="loading">
-                Načítání článků...
+                Načítání článků…
             </div>
         </section>
-        
-        <!-- Newsletter -->
-        <div class="newsletter-section" id="newsletter-signup">
+
+        <!-- Newsletter (na stránce článku ho homepage.js přesune pod článek) -->
+        <section class="newsletter-section" id="newsletter-signup">
             <h3>Odebírejte newsletter</h3>
             <p>Chcete, aby vám žádná studie neunikla? Pošleme vám anonci. Žádný spam, jen věda.</p>
             <form class="newsletter-form" id="newsletter-form">
-                <input type="email" id="newsletter-email" placeholder="váš@email.cz" required>
+                <input type="email" id="newsletter-email" placeholder="váš@email.cz" aria-label="Váš email" required>
                 <button type="submit">Přihlásit</button>
             </form>
-            <div id="newsletter-message" class="newsletter-message" style="display: none;"></div>
-        </div>
-        
+            <div id="newsletter-message" class="newsletter-message" role="status" hidden></div>
+        </section>
+
         <!-- Archiv -->
         <div class="archive-link">
             <a href="archiv.html">Zobrazit všechny články →</a>
         </div>
     </main>
-    
+
     <footer>
         <div class="footer-content">
-            <p>&copy; 2025 Vědci zjistili. Projekt Miloše Čermáka.</p>
+            <span>&copy; Vědci zjistili · projekt Miloše Čermáka</span>
+            <a href="https://inspiruj.se" target="_blank" rel="noopener">Inspiruj.se</a>
         </div>
     </footer>
-    
+
     <script src="homepage.js"></script>
 </body>
 </html>

@@ -3,9 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>O projektu - Vědci zjistili</title>
-    <link rel="stylesheet" href="styles.css">
-    
+    <title>O projektu – Vědci zjistili</title>
+    <meta name="description" content="Vědci zjistili je projekt Miloše Čermáka, který ukazuje, jak může generativní AI pomáhat při popularizaci vědy.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317191e'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' font-weight='700' fill='%23fff' text-anchor='middle'%3EV%3C/text%3E%3Ccircle cx='25' cy='21' r='2.2' fill='%230066cc'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-1VKMTJ7HFT"></script>
     <script>
@@ -15,102 +18,74 @@
 
       gtag('config', 'G-1VKMTJ7HFT');
     </script>
-    
+
+    <link rel="stylesheet" href="styles.css">
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <script src="database.js"></script>
 </head>
 <body>
     <header>
-        <div class="container">
-            <h1><a href="index.html" style="text-decoration: none; color: inherit;">Vědci zjistili</a></h1>
+        <div class="header-content">
+            <a href="index.html" class="site-title">Vědci zjistili</a>
             <nav>
-                <a href="index.html">Domů</a>
-                <a href="archiv.html">Archív</a>
-                <a href="about.html">O projektu</a>
+                <a href="index.html">Články</a>
+                <a href="archiv.html">Archiv</a>
+                <a href="about.html" aria-current="page">O projektu</a>
             </nav>
         </div>
     </header>
 
-    <main>
-        <div class="container">
-            <div id="loading" style="text-align: center; padding: 2rem; color: #666;">
-                Načítání...
+    <main class="container">
+        <div id="loading" class="loading">Načítání…</div>
+
+        <article class="main-article" id="about-content" hidden>
+            <header class="article-header">
+                <h1 id="about-title">O projektu</h1>
+            </header>
+            <div class="article-content" id="about-text">
+                <!-- Obsah se načte z databáze (editace v adminu) nebo se zobrazí výchozí text -->
             </div>
-            
-            <article class="main-article" id="about-content" style="display: none;">
-                <header class="article-header">
-                    <h2>O projektu</h2>
-                </header>
-                <div class="article-content" id="about-text">
-                    <!-- Obsah se načte z databáze nebo zobrazí výchozí text -->
-                </div>
-            </article>
-            
-            <div id="error-message" style="display: none; text-align: center; padding: 2rem; color: #e74c3c;">
-                Nepodařilo se načíst obsah stránky. Zkuste to později.
-            </div>
-        </div>
+        </article>
     </main>
 
     <footer>
-        <div class="container">
-            <p>&copy; 2025 Vědci zjistili. Každý den něco nového.</p>
+        <div class="footer-content">
+            <span>&copy; Vědci zjistili · projekt Miloše Čermáka</span>
+            <a href="https://inspiruj.se" target="_blank" rel="noopener">Inspiruj.se</a>
         </div>
     </footer>
 
     <script>
-        // Výchozí text o projektu
+        // Výchozí text pro případ, že se obsah z databáze nenačte
         const DEFAULT_ABOUT_TEXT = `
             <p>Vědci zjistili je projekt Miloše Čermáka, který vznikl v rámci iniciativy Inspiruj.se. Jeho cílem je ukázat, jak může generativní AI pomáhat při popularizaci vědy – tedy převádět složité studie do srozumitelného, čtivého a někdy i zábavného jazyka.</p>
-            
             <p>Na webu pravidelně zveřejňujeme výběr těch nejzajímavějších vědeckých studií a článků z celého světa. Každá sumarizace vzniká kombinací lidského výběru a úprav s asistencí generativní umělé inteligence. AI dělá většinu práce, ale všechno projde lidskýma očima.</p>
-            
             <p>Projekt ukazuje, že AI není jen nástroj pro vývojáře, ale může být i spoluautor – třeba právě v oblasti vědecké žurnalistiky. Pomáhá nám šetřit čas, třídit informace a zároveň psát tak, aby to čtenáře bavilo.</p>
-            
             <p>Zajímá vás, jak můžete AI využít ve své profesi nebo koníčku? Přesně to učíme na našich kurzech a workshopech na <a href="https://inspiruj.se" target="_blank" rel="noopener">Inspiruj.se</a>.</p>
         `;
 
-        // Inicializace Supabase klienta
-        const { createClient } = supabase;
-        const supabaseClient = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
-        
-        // Inicializace databáze třídy
-        window.articleDB.init(supabaseClient);
+        window.articleDB.init(supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey));
 
-        // Načtení obsahu stránky
         document.addEventListener('DOMContentLoaded', async function() {
-            const loadingEl = document.getElementById('loading');
-            const contentEl = document.getElementById('about-content');
             const textEl = document.getElementById('about-text');
-            const errorEl = document.getElementById('error-message');
+            let page = null;
 
             try {
-                // Pokusit se načíst obsah z databáze
-                let aboutContent = null;
-                
-                if (window.articleDB.getPageContent) {
-                    aboutContent = await window.articleDB.getPageContent('about');
-                }
-                
-                if (aboutContent && aboutContent.content) {
-                    textEl.innerHTML = aboutContent.content;
-                } else {
-                    // Zobrazit výchozí text
-                    textEl.innerHTML = DEFAULT_ABOUT_TEXT;
-                }
-                
-                loadingEl.style.display = 'none';
-                contentEl.style.display = 'block';
-                
+                page = await window.articleDB.getPageContent('about');
             } catch (error) {
                 console.error('Chyba při načítání obsahu:', error);
-                
-                // V případě chyby zobrazit výchozí text
-                textEl.innerHTML = DEFAULT_ABOUT_TEXT;
-                loadingEl.style.display = 'none';
-                contentEl.style.display = 'block';
             }
+
+            // Nadpis i text se edituje v adminu (záložka O projektu)
+            if (page && page.title) {
+                document.getElementById('about-title').textContent = page.title;
+            }
+            textEl.innerHTML = (page && page.content) ? page.content : DEFAULT_ABOUT_TEXT;
+
+            document.getElementById('loading').hidden = true;
+            document.getElementById('about-content').hidden = false;
         });
     </script>
 </body>

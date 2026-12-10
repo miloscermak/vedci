@@ -3,136 +3,100 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ověření emailu - Vědci zjistili</title>
+    <title>Ověření emailu – Vědci zjistili</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317191e'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' font-weight='700' fill='%23fff' text-anchor='middle'%3EV%3C/text%3E%3Ccircle cx='25' cy='21' r='2.2' fill='%230066cc'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="styles.css">
-    
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <script src="database.js"></script>
 </head>
 <body>
     <header>
-        <div class="container">
-            <h1><a href="index.html" style="text-decoration: none; color: inherit;">Vědci zjistili</a></h1>
+        <div class="header-content">
+            <a href="index.html" class="site-title">Vědci zjistili</a>
             <nav>
-                <a href="index.html">Domů</a>
-                <a href="archiv.html">Archív</a>
+                <a href="index.html">Články</a>
+                <a href="archiv.html">Archiv</a>
                 <a href="about.html">O projektu</a>
             </nav>
         </div>
     </header>
 
-    <main>
-        <div class="container">
-            <div id="loading" style="text-align: center; padding: 3rem; color: #666;">
-                <div style="font-size: 3rem; margin-bottom: 1rem;">⏳</div>
-                <h2>Ověřování emailové adresy...</h2>
-                <p>Prosím čekejte, zpracováváme vaši žádost.</p>
+    <main class="container">
+        <div id="loading" class="loading">Ověřuji emailovou adresu…</div>
+
+        <div id="success-message" hidden>
+            <div class="notice notice-success">
+                <div class="notice-icon" aria-hidden="true">✅</div>
+                <h2>Email je ověřený</h2>
+                <p>Adresa <strong id="verified-email"></strong> je přihlášená k odběru.</p>
+                <p>Nové články vám budeme posílat do schránky.</p>
             </div>
-            
-            <div id="success-message" style="display: none; text-align: center; padding: 3rem;">
-                <div style="background: #d4edda; color: #155724; border: 1px solid #c3e6cb; border-radius: 8px; padding: 3rem; margin-bottom: 2rem;">
-                    <div style="font-size: 4rem; margin-bottom: 1rem;">✅</div>
-                    <h2 style="margin: 0 0 1rem 0; color: #155724;">Email úspěšně ověřen!</h2>
-                    <p style="font-size: 1.1rem; margin-bottom: 1.5rem;">
-                        Vaše emailová adresa <strong id="verified-email"></strong> byla úspěšně ověřena.
-                    </p>
-                    <p style="color: #666;">
-                        Od této chvíle budete dostávat newsletter s nejnovějšími vědeckými objevy 
-                        přímo do své emailové schránky.
-                    </p>
-                </div>
-                <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-                    <a href="index.html" class="btn">Přejít na hlavní stránku</a>
-                    <a href="archiv.html" class="btn" style="background: #6c757d;">Procházet archív</a>
-                </div>
+            <div class="actions">
+                <a href="index.html" class="button">Na hlavní stránku</a>
+                <a href="archiv.html" class="button button-secondary">Procházet archiv</a>
             </div>
-            
-            <div id="error-message" style="display: none; text-align: center; padding: 3rem;">
-                <div style="background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 8px; padding: 3rem; margin-bottom: 2rem;">
-                    <div style="font-size: 4rem; margin-bottom: 1rem;">❌</div>
-                    <h2 style="margin: 0 0 1rem 0; color: #721c24;">Chyba při ověřování</h2>
-                    <p id="error-text" style="font-size: 1.1rem; margin-bottom: 1.5rem;">
-                        Nepodařilo se ověřit emailovou adresu.
-                    </p>
-                    <div style="background: #fff; padding: 1.5rem; border-radius: 4px; margin-bottom: 1.5rem;">
-                        <h3 style="color: #721c24; margin-top: 0;">Možné příčiny:</h3>
-                        <ul style="text-align: left; color: #666; max-width: 400px; margin: 0 auto;">
-                            <li>Ověřovací odkaz je neplatný nebo expirovaný</li>
-                            <li>Email již byl dříve ověřen</li>
-                            <li>Odkaz byl poškozen při kopírování</li>
-                        </ul>
-                    </div>
-                </div>
-                <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-                    <a href="index.html" class="btn">Zkusit registraci znovu</a>
-                    <a href="index.html" class="btn" style="background: #6c757d;">Zpět na hlavní stránku</a>
-                </div>
+        </div>
+
+        <div id="error-message" hidden>
+            <div class="notice notice-error">
+                <div class="notice-icon" aria-hidden="true">❌</div>
+                <h2>Ověření se nepovedlo</h2>
+                <p id="error-text">Nepodařilo se ověřit emailovou adresu.</p>
+                <ul>
+                    <li>odkaz je neplatný nebo poškozený při kopírování,</li>
+                    <li>nebo už byl email ověřený dříve.</li>
+                </ul>
+            </div>
+            <div class="actions">
+                <a href="index.html#newsletter-signup" class="button">Přihlásit se znovu</a>
             </div>
         </div>
     </main>
 
     <footer>
-        <div class="container">
-            <p>&copy; 2025 Vědci zjistili. Každý den něco nového.</p>
+        <div class="footer-content">
+            <span>&copy; Vědci zjistili · projekt Miloše Čermáka</span>
+            <a href="https://inspiruj.se" target="_blank" rel="noopener">Inspiruj.se</a>
         </div>
     </footer>
 
     <script>
-        // Inicializace Supabase klienta
-        const { createClient } = supabase;
-        const supabaseClient = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
-        
-        // Inicializace databáze třídy
-        window.articleDB.init(supabaseClient);
+        window.articleDB.init(supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey));
 
         document.addEventListener('DOMContentLoaded', async function() {
-            const loadingEl = document.getElementById('loading');
-            const successEl = document.getElementById('success-message');
-            const errorEl = document.getElementById('error-message');
-            const errorTextEl = document.getElementById('error-text');
-            const verifiedEmailEl = document.getElementById('verified-email');
+            const show = id => {
+                document.getElementById('loading').hidden = true;
+                document.getElementById(id).hidden = false;
+            };
+            const showError = text => {
+                document.getElementById('error-text').textContent = text;
+                show('error-message');
+            };
 
-            // Získání tokenu z URL parametrů
-            const urlParams = new URLSearchParams(window.location.search);
-            const token = urlParams.get('token');
-
+            const token = new URLSearchParams(window.location.search).get('token');
             if (!token) {
-                // Žádný token v URL
-                loadingEl.style.display = 'none';
-                errorTextEl.textContent = 'Neplatný ověřovací odkaz. Token nebyl nalezen.';
-                errorEl.style.display = 'block';
+                showError('V odkazu chybí ověřovací kód.');
                 return;
             }
 
             try {
-                // Pokus o ověření emailu
                 const result = await window.articleDB.verifyEmail(token);
-
                 if (result.success) {
-                    // Úspěšné ověření
-                    loadingEl.style.display = 'none';
-                    verifiedEmailEl.textContent = result.data.email;
-                    successEl.style.display = 'block';
-                    
-                    // Google Analytics event (pokud je dostupné)
-                    if (typeof gtag !== 'undefined') {
-                        gtag('event', 'email_verified', {
-                            'event_category': 'newsletter',
-                            'event_label': result.data.email
-                        });
-                    }
+                    document.getElementById('verified-email').textContent = result.data.email;
+                    show('success-message');
                 } else {
-                    // Chyba při ověřování
-                    loadingEl.style.display = 'none';
-                    errorTextEl.textContent = result.error || 'Nepodařilo se ověřit emailovou adresu.';
-                    errorEl.style.display = 'block';
+                    showError(result.error || 'Nepodařilo se ověřit emailovou adresu.');
                 }
             } catch (error) {
                 console.error('Chyba při ověřování emailu:', error);
-                loadingEl.style.display = 'none';
-                errorTextEl.textContent = 'Došlo k neočekávané chybě. Zkuste to později.';
-                errorEl.style.display = 'block';
+                showError('Došlo k neočekávané chybě. Zkuste to později.');
             }
         });
     </script>

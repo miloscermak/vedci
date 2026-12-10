@@ -3,9 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Archív - Vědci zjistili</title>
-    <link rel="stylesheet" href="styles.css">
-    
+    <title>Archiv – Vědci zjistili</title>
+    <meta name="description" content="Všechny články webu Vědci zjistili – popularizace čerstvých vědeckých studií.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317191e'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' font-weight='700' fill='%23fff' text-anchor='middle'%3EV%3C/text%3E%3Ccircle cx='25' cy='21' r='2.2' fill='%230066cc'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-1VKMTJ7HFT"></script>
     <script>
@@ -15,7 +18,9 @@
 
       gtag('config', 'G-1VKMTJ7HFT');
     </script>
-    
+
+    <link rel="stylesheet" href="styles.css">
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <script src="database.js"></script>
@@ -26,45 +31,40 @@
             <a href="index.html" class="site-title">Vědci zjistili</a>
             <nav>
                 <a href="index.html">Články</a>
-                <a href="archiv.html">Archiv</a>
+                <a href="archiv.html" aria-current="page">Archiv</a>
                 <a href="about.html">O projektu</a>
             </nav>
         </div>
     </header>
 
     <main class="container">
-        <div class="archive-section">
-            <h2 class="section-title">Archív článků</h2>
-            
-            <div id="loading" class="loading">
-                Načítání archívu...
-            </div>
-            
-            <div id="archive-list" class="archive-articles" style="display: none;">
-                <!-- Články se načtou dynamicky z databáze -->
-            </div>
-            
-            <div id="no-articles" class="loading" style="display: none;">
-                Žádné články nejsou k dispozici.
-            </div>
-        </div>
+        <section class="archive-section">
+            <h1>Archiv</h1>
+            <p class="archive-intro" id="archive-intro">Všechny články od nejnovějšího.</p>
+
+            <div id="loading" class="loading">Načítání archivu…</div>
+            <div id="archive-list" class="archive-articles" hidden></div>
+            <div id="no-articles" class="loading" hidden>Žádné články nejsou k dispozici.</div>
+        </section>
     </main>
 
     <footer>
         <div class="footer-content">
-            <p>&copy; 2025 Vědci zjistili. Projekt Miloše Čermáka.</p>
+            <span>&copy; Vědci zjistili · projekt Miloše Čermáka</span>
+            <a href="https://inspiruj.se" target="_blank" rel="noopener">Inspiruj.se</a>
         </div>
     </footer>
 
     <script>
-        // Inicializace Supabase klienta
-        const { createClient } = supabase;
-        const supabaseClient = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
-        
-        // Inicializace databáze třídy
-        window.articleDB.init(supabaseClient);
+        window.articleDB.init(supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey));
 
-        // Načtení archívu při načtení stránky
+        // Titulky jsou prostý text – uvozovky v nich nesmí rozbít HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text ?? '';
+            return div.innerHTML.replace(/"/g, '&quot;');
+        }
+
         document.addEventListener('DOMContentLoaded', async function() {
             const loadingEl = document.getElementById('loading');
             const archiveListEl = document.getElementById('archive-list');
@@ -72,28 +72,28 @@
 
             try {
                 const articles = await window.articleDB.getAllArticles();
-                
-                loadingEl.style.display = 'none';
-                
-                if (articles && articles.length > 0) {
-                    const archiveHTML = articles.map(article => `
-                        <article class="article-item">
-                            <h3><a href="index.html?clanek=${article.slug}">${article.title}</a></h3>
-                            <div class="meta">${window.articleDB.formatDate(article.date)}</div>
-                            ${article.excerpt ? `<p class="excerpt">${article.excerpt}</p>` : ''}
-                        </article>
-                    `).join('');
-                    
-                    archiveListEl.innerHTML = archiveHTML;
-                    archiveListEl.style.display = 'block';
-                } else {
-                    noArticlesEl.style.display = 'block';
+                loadingEl.hidden = true;
+
+                if (articles.length === 0) {
+                    noArticlesEl.hidden = false;
+                    return;
                 }
+
+                document.getElementById('archive-intro').textContent =
+                    `${articles.length} článků od nejnovějšího.`;
+                archiveListEl.innerHTML = articles.map(article => `
+                    <article class="article-item">
+                        <h3><a href="index.html?clanek=${encodeURIComponent(article.slug)}">${escapeHtml(article.title)}</a></h3>
+                        <div class="meta">${window.articleDB.formatDate(article.date)}</div>
+                        ${article.excerpt ? `<p class="excerpt">${article.excerpt}</p>` : ''}
+                    </article>
+                `).join('');
+                archiveListEl.hidden = false;
             } catch (error) {
-                console.error('Chyba při načítání archívu:', error);
-                loadingEl.style.display = 'none';
-                noArticlesEl.style.display = 'block';
-                noArticlesEl.textContent = 'Chyba při načítání archívu.';
+                console.error('Chyba při načítání archivu:', error);
+                loadingEl.hidden = true;
+                noArticlesEl.textContent = 'Chyba při načítání archivu.';
+                noArticlesEl.hidden = false;
             }
         });
     </script>

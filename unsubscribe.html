@@ -3,101 +3,93 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Odhlášení z newsletteru - Vědci zjistili</title>
+    <title>Odhlášení z newsletteru – Vědci zjistili</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317191e'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' font-weight='700' fill='%23fff' text-anchor='middle'%3EV%3C/text%3E%3Ccircle cx='25' cy='21' r='2.2' fill='%230066cc'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="styles.css">
-    
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <script src="database.js"></script>
 </head>
 <body>
     <header>
-        <div class="container">
-            <h1><a href="index.html" style="text-decoration: none; color: inherit;">Vědci zjistili</a></h1>
+        <div class="header-content">
+            <a href="index.html" class="site-title">Vědci zjistili</a>
             <nav>
-                <a href="index.html">Domů</a>
-                <a href="archiv.html">Archív</a>
+                <a href="index.html">Články</a>
+                <a href="archiv.html">Archiv</a>
                 <a href="about.html">O projektu</a>
             </nav>
         </div>
     </header>
 
-    <main>
-        <div class="container">
-            <div id="loading" style="text-align: center; padding: 2rem; color: #666;">
-                Zpracovávání odhlášení...
+    <main class="container">
+        <div id="loading" class="loading">Odhlašuji…</div>
+
+        <div id="success-message" hidden>
+            <div class="notice notice-success">
+                <h2>Odhlášeno</h2>
+                <p>Z newsletteru Vědci zjistili jste odhlášeni a další emaily už vám nepošleme.</p>
             </div>
-            
-            <div id="success-message" style="display: none; text-align: center; padding: 2rem;">
-                <div style="background: #d4edda; color: #155724; border: 1px solid #c3e6cb; border-radius: 8px; padding: 2rem; margin-bottom: 2rem;">
-                    <h2 style="margin-top: 0; color: #155724;">Úspěšně odhlášeno</h2>
-                    <p>Byli jste úspěšně odhlášeni z odběru newsletteru Vědci zjistili.</p>
-                    <p>Už nebudete dostávat nové články do emailu.</p>
-                </div>
-                <a href="index.html" class="btn">Zpět na hlavní stránku</a>
+            <div class="actions">
+                <a href="index.html" class="button">Na hlavní stránku</a>
             </div>
-            
-            <div id="error-message" style="display: none; text-align: center; padding: 2rem;">
-                <div style="background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 8px; padding: 2rem; margin-bottom: 2rem;">
-                    <h2 style="margin-top: 0; color: #721c24;">Chyba při odhlašování</h2>
-                    <p id="error-text">Nepodařilo se odhlásit z newsletteru. Možná je odkaz neplatný nebo už expired.</p>
-                </div>
-                <a href="index.html" class="btn">Zpět na hlavní stránku</a>
+        </div>
+
+        <div id="error-message" hidden>
+            <div class="notice notice-error">
+                <h2>Odhlášení se nepovedlo</h2>
+                <p id="error-text">Odkaz je možná neplatný nebo už byl použitý.</p>
+            </div>
+            <div class="actions">
+                <a href="index.html" class="button">Na hlavní stránku</a>
             </div>
         </div>
     </main>
 
     <footer>
-        <div class="container">
-            <p>&copy; 2025 Vědci zjistili. Každý den něco nového.</p>
+        <div class="footer-content">
+            <span>&copy; Vědci zjistili · projekt Miloše Čermáka</span>
+            <a href="https://inspiruj.se" target="_blank" rel="noopener">Inspiruj.se</a>
         </div>
     </footer>
 
     <script>
-        // Inicializace Supabase klienta
-        const { createClient } = supabase;
-        const supabaseClient = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
-        
-        // Inicializace databáze třídy
-        window.articleDB.init(supabaseClient);
+        window.articleDB.init(supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey));
 
         document.addEventListener('DOMContentLoaded', async function() {
-            const loadingEl = document.getElementById('loading');
-            const successEl = document.getElementById('success-message');
-            const errorEl = document.getElementById('error-message');
-            const errorTextEl = document.getElementById('error-text');
+            const show = id => {
+                document.getElementById('loading').hidden = true;
+                document.getElementById(id).hidden = false;
+            };
+            const showError = text => {
+                document.getElementById('error-text').textContent = text;
+                show('error-message');
+            };
 
-            // Získání tokenu z URL parametrů
-            const urlParams = new URLSearchParams(window.location.search);
-            const token = urlParams.get('token');
-
+            const token = new URLSearchParams(window.location.search).get('token');
             if (!token) {
-                // Žádný token v URL
-                loadingEl.style.display = 'none';
-                errorTextEl.textContent = 'Neplatný odkaz pro odhlášení. Token nebyl nalezen.';
-                errorEl.style.display = 'block';
+                showError('V odkazu chybí kód pro odhlášení.');
                 return;
             }
 
             try {
-                // Pokus o odhlášení
                 const result = await window.articleDB.unsubscribe(token);
-
                 if (result.success) {
-                    // Úspěšné odhlášení
-                    loadingEl.style.display = 'none';
-                    successEl.style.display = 'block';
+                    show('success-message');
                 } else {
-                    // Chyba při odhlašování
-                    loadingEl.style.display = 'none';
-                    errorTextEl.textContent = result.error || 'Nepodařilo se odhlásit z newsletteru.';
-                    errorEl.style.display = 'block';
+                    showError(result.error === 'Neplatný token'
+                        ? 'Odkaz je neplatný nebo už byl použitý.'
+                        : (result.error || 'Nepodařilo se odhlásit z newsletteru.'));
                 }
             } catch (error) {
                 console.error('Chyba při odhlašování:', error);
-                loadingEl.style.display = 'none';
-                errorTextEl.textContent = 'Došlo k neočekávané chybě. Zkuste to později.';
-                errorEl.style.display = 'block';
+                showError('Došlo k neočekávané chybě. Zkuste to později.');
             }
         });
     </script>
