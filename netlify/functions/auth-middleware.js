@@ -85,43 +85,7 @@ async function requireAuth(event) {
   };
 }
 
-/**
- * Jednoduchý rate limiter v paměti.
- * Platí jen v rámci jedné běžící instance funkce – hrubá brzda, ne neprůstřelná ochrana.
- */
-const rateLimitStore = new Map();
-
-/**
- * @param {string} identifier - Identifikátor (IP, email, atd.)
- * @param {number} maxRequests - Maximum požadavků
- * @param {number} windowMs - Časové okno v milisekundách
- */
-function checkRateLimit(identifier, maxRequests = 10, windowMs = 60000) {
-  const now = Date.now();
-
-  // Úklid prošlých záznamů rovnou tady – časovač by v serverless prostředí stejně nespolehlivě běžel
-  for (const [key, record] of rateLimitStore.entries()) {
-    if (now > record.resetTime) rateLimitStore.delete(key);
-  }
-
-  const key = `ratelimit:${identifier}`;
-  const record = rateLimitStore.get(key);
-
-  if (!record) {
-    rateLimitStore.set(key, { count: 1, resetTime: now + windowMs });
-    return { allowed: true, remaining: maxRequests - 1 };
-  }
-
-  if (record.count >= maxRequests) {
-    return { allowed: false, remaining: 0, resetTime: record.resetTime };
-  }
-
-  record.count++;
-  return { allowed: true, remaining: maxRequests - record.count };
-}
-
 module.exports = {
   verifySupabaseToken,
-  requireAuth,
-  checkRateLimit
+  requireAuth
 };

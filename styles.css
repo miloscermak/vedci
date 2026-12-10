@@ -368,54 +368,7 @@ nav a[aria-current="page"]::after {
     margin-bottom: 0.2rem;
 }
 
-/* ===== Newsletter ===== */
-.newsletter-section {
-    margin: 3.5rem 0;
-    padding: 2rem;
-    background: linear-gradient(160deg, var(--accent-soft) 0%, var(--bg-light) 70%);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius);
-}
-
-.newsletter-section h3 {
-    font-family: var(--font-sans);
-    font-size: 1.15rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    margin-bottom: 0.5rem;
-}
-
-.newsletter-section p {
-    color: var(--text-secondary);
-    font-size: 1.05rem;
-    margin-bottom: 1.25rem;
-}
-
-.newsletter-form {
-    display: flex;
-    gap: 0.6rem;
-}
-
-.newsletter-form input {
-    flex: 1;
-    min-width: 0;
-    padding: 0.75rem 1rem;
-    font-family: var(--font-sans);
-    font-size: 0.95rem;
-    border: 1px solid var(--border-light);
-    border-radius: 10px;
-    background: var(--bg);
-    transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.newsletter-form input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
 /* ===== Tlačítka ===== */
-.newsletter-form button,
 .button {
     display: inline-block;
     padding: 0.75rem 1.4rem;
@@ -431,19 +384,12 @@ nav a[aria-current="page"]::after {
     transition: background 0.2s, transform 0.1s;
 }
 
-.newsletter-form button:hover,
 .button:hover {
     background: var(--accent);
 }
 
-.newsletter-form button:active,
 .button:active {
     transform: translateY(1px);
-}
-
-.newsletter-form button:disabled {
-    opacity: 0.6;
-    cursor: wait;
 }
 
 .button-secondary {
@@ -457,27 +403,17 @@ nav a[aria-current="page"]::after {
 }
 
 /* ===== Hlášky ===== */
-.newsletter-message {
-    margin-top: 1rem;
-    padding: 0.75rem 1rem;
-    border-radius: var(--radius-sm);
-    font-family: var(--font-sans);
-    font-size: 0.9rem;
-}
-
-.newsletter-message.success,
 .notice-success {
     background: var(--success-bg);
     color: var(--success-text);
 }
 
-.newsletter-message.error,
 .notice-error {
     background: var(--error-bg);
     color: var(--error-text);
 }
 
-/* Výsledek ověření emailu / odhlášení */
+/* Hláška na samostatné stránce (odhlášení z newsletteru) */
 .notice {
     text-align: center;
     padding: 2.5rem 2rem;
@@ -825,13 +761,8 @@ footer {
         width: 100%;
     }
 
-    .glosa-section,
-    .newsletter-section {
+    .glosa-section {
         padding: 1.5rem;
-    }
-
-    .newsletter-form {
-        flex-direction: column;
     }
 
     .related-articles li a {

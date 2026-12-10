@@ -8,8 +8,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.supabaseClient = supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
     window.articleDB.init(window.supabaseClient);
 
-    initNewsletterForm();
-
     const articleSlug = new URLSearchParams(window.location.search).get('clanek');
     if (articleSlug) {
         await showArticlePage(articleSlug);
@@ -134,8 +132,6 @@ async function loadGlosa() {
 
 async function showArticlePage(slug) {
     const container = document.querySelector('.container');
-    // Newsletter je v HTML jen jednou – na stránce článku ho přesuneme pod článek
-    const newsletter = document.getElementById('newsletter-signup');
 
     let article = null;
     try {
@@ -180,7 +176,6 @@ async function showArticlePage(slug) {
             </div>
         </section>
     `;
-    container.insertBefore(newsletter, document.getElementById('related-articles'));
 
     await loadRelatedArticles(article.id);
 }
@@ -237,87 +232,6 @@ function setMeta(attribute, key, value) {
         document.head.appendChild(tag);
     }
     tag.setAttribute('content', value);
-}
-
-// ===== Newsletter =====
-
-function initNewsletterForm() {
-    const form = document.getElementById('newsletter-form');
-    if (!form) return;
-
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-
-        const email = document.getElementById('newsletter-email').value.trim();
-        const button = form.querySelector('button');
-        const originalText = button.textContent;
-
-        try {
-            button.disabled = true;
-            button.textContent = 'Přihlašování…';
-
-            const result = await window.articleDB.addSubscriber(email);
-
-            if (result.success) {
-                button.textContent = 'Odesílám ověřovací email…';
-                const sendResult = await sendVerificationEmail(email, result.verificationToken);
-
-                if (sendResult.success) {
-                    showNewsletterMessage('Děkujeme! Na váš email jsme poslali ověřovací odkaz. Kliknutím na něj dokončíte registraci.', 'success');
-                    form.reset();
-                } else {
-                    showNewsletterMessage('Registrace proběhla, ale nepodařilo se odeslat ověřovací email. Kontaktujte nás prosím.', 'error');
-                }
-            } else if (result.error.includes('duplicate key')) {
-                showNewsletterMessage('Tento email je již přihlášen k odběru nebo čeká na ověření.', 'error');
-            } else {
-                console.error('Chyba při přihlašování:', result.error);
-                showNewsletterMessage('Nepodařilo se přihlásit k odběru. Zkuste to později.', 'error');
-            }
-        } catch (error) {
-            console.error('Chyba při přihlašování k newsletteru:', error);
-            showNewsletterMessage('Nepodařilo se přihlásit k odběru. Zkuste to později.', 'error');
-        } finally {
-            button.disabled = false;
-            button.textContent = originalText;
-        }
-    });
-}
-
-// Odeslání ověřovacího emailu přes Netlify Functions.
-// Text emailu sestavuje funkce sama – posíláme jen adresu a token.
-async function sendVerificationEmail(email, verificationToken) {
-    try {
-        const response = await fetch('/.netlify/functions/send-email', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, token: verificationToken })
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            console.error('Netlify Function error:', errorData);
-            throw new Error(`Function error: ${response.status}`);
-        }
-
-        return { success: true };
-    } catch (error) {
-        console.error('Chyba při odesílání ověřovacího emailu:', error);
-        return { success: false };
-    }
-}
-
-function showNewsletterMessage(message, type) {
-    const messageDiv = document.getElementById('newsletter-message');
-    if (!messageDiv) return;
-
-    messageDiv.textContent = message;
-    messageDiv.className = `newsletter-message ${type}`;
-    messageDiv.hidden = false;
-
-    // Delší zpráva o ověření potřebuje čas na přečtení
-    clearTimeout(showNewsletterMessage.timer);
-    showNewsletterMessage.timer = setTimeout(() => { messageDiv.hidden = true; }, 8000);
 }
 
 // ===== Pomocné funkce =====

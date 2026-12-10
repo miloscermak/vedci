@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Odhlášení z newsletteru – Vědci zjistili</title>
+    <title>Newsletter skončil – Vědci zjistili</title>
     <meta name="robots" content="noindex">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317191e'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' font-weight='700' fill='%23fff' text-anchor='middle'%3EV%3C/text%3E%3Ccircle cx='25' cy='21' r='2.2' fill='%230066cc'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,10 +11,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="styles.css">
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="config.js"></script>
-    <script src="database.js"></script>
 </head>
 <body>
     <header>
@@ -28,27 +24,15 @@
         </div>
     </header>
 
+    <!-- Na tuhle stránku vedou odkazy „Odhlásit" ze starých newsletterů.
+         Newsletter už nevychází, takže stačí to říct – nic se neodhlašuje. -->
     <main class="container">
-        <div id="loading" class="loading">Odhlašuji…</div>
-
-        <div id="success-message" hidden>
-            <div class="notice notice-success">
-                <h2>Odhlášeno</h2>
-                <p>Z newsletteru Vědci zjistili jste odhlášeni a další emaily už vám nepošleme.</p>
-            </div>
-            <div class="actions">
-                <a href="index.html" class="button">Na hlavní stránku</a>
-            </div>
+        <div class="notice notice-success">
+            <h2>Newsletter už nevychází</h2>
+            <p>Žádné další emaily od Vědci zjistili nedostanete, nemusíte nic dělat. Nové články najdete dál na webu.</p>
         </div>
-
-        <div id="error-message" hidden>
-            <div class="notice notice-error">
-                <h2>Odhlášení se nepovedlo</h2>
-                <p id="error-text">Odkaz je možná neplatný nebo už byl použitý.</p>
-            </div>
-            <div class="actions">
-                <a href="index.html" class="button">Na hlavní stránku</a>
-            </div>
+        <div class="actions">
+            <a href="index.html" class="button">Na hlavní stránku</a>
         </div>
     </main>
 
@@ -58,40 +42,5 @@
             <a href="https://inspiruj.se" target="_blank" rel="noopener">Inspiruj.se</a>
         </div>
     </footer>
-
-    <script>
-        window.articleDB.init(supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey));
-
-        document.addEventListener('DOMContentLoaded', async function() {
-            const show = id => {
-                document.getElementById('loading').hidden = true;
-                document.getElementById(id).hidden = false;
-            };
-            const showError = text => {
-                document.getElementById('error-text').textContent = text;
-                show('error-message');
-            };
-
-            const token = new URLSearchParams(window.location.search).get('token');
-            if (!token) {
-                showError('V odkazu chybí kód pro odhlášení.');
-                return;
-            }
-
-            try {
-                const result = await window.articleDB.unsubscribe(token);
-                if (result.success) {
-                    show('success-message');
-                } else {
-                    showError(result.error === 'Neplatný token'
-                        ? 'Odkaz je neplatný nebo už byl použitý.'
-                        : (result.error || 'Nepodařilo se odhlásit z newsletteru.'));
-                }
-            } catch (error) {
-                console.error('Chyba při odhlašování:', error);
-                showError('Došlo k neočekávané chybě. Zkuste to později.');
-            }
-        });
-    </script>
 </body>
 </html>

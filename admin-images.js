@@ -227,7 +227,7 @@ async function handleCleanupImages() {
         }
 
         const totalSize = unused.reduce((sum, file) => sum + (file.metadata?.size || 0), 0);
-        if (!confirm(`V úložišti je ${unused.length} souborů (${ImageOptimizer.formatMb(totalSize)}), které nepoužívá žádný článek. Smazat je natrvalo? Tohle nejde vrátit. Ve starých rozeslaných newsletterech se tyto obrázky přestanou zobrazovat.`)) {
+        if (!confirm(`V úložišti je ${unused.length} souborů (${ImageOptimizer.formatMb(totalSize)}), které nepoužívá žádný článek. Smazat je natrvalo? Tohle nejde vrátit.`)) {
             setImageToolsStatus('Mazání zrušeno.');
             return;
         }

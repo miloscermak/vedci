@@ -9,7 +9,7 @@
 // souborech v repu) a přihlašovací účet admina.
 
 const BACKUP_NAME = 'vedci';
-const BACKUP_TABLES = ['articles', 'glosas', 'pages', 'newsletter_subscribers', 'newsletter_emails'];
+const BACKUP_TABLES = ['articles', 'glosas', 'pages'];
 const BACKUP_BUCKET = 'article-images';
 
 const Backup = {
