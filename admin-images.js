@@ -134,20 +134,32 @@ const ImageOptimizer = {
         return files;
     },
 
+    // Všechny řádky tabulky po stránkách. Jeden dotaz vrátí nejvýš 1000 řádků;
+    // bez stránkování by se obrázky starších článků tvářily jako nepoužívané
+    // a tlačítko by je smazalo.
+    async fetchAllRows(table) {
+        const rows = [];
+        const pageSize = 1000;
+        for (;;) {
+            const { data, error } = await supabaseClient.from(table).select('*')
+                .order('id').range(rows.length, rows.length + pageSize - 1);
+            if (error) throw error;
+            if (data.length === 0) return rows;
+            rows.push(...data);
+        }
+    },
+
     // Soubory, jejichž název se neobjevuje v žádném článku, glose ani stránce.
     // Hledá se v celém obsahu řádků, takže chrání i obrázky vložené do textu.
     async findUnusedFiles() {
         const [files, articles, glosas, pages] = await Promise.all([
             this.listAllFiles(),
-            supabaseClient.from('articles').select('*'),
-            supabaseClient.from('glosas').select('*'),
-            supabaseClient.from('pages').select('*')
+            this.fetchAllRows('articles'),
+            this.fetchAllRows('glosas'),
+            this.fetchAllRows('pages')
         ]);
-        for (const result of [articles, glosas, pages]) {
-            if (result.error) throw result.error;
-        }
 
-        const allText = JSON.stringify([articles.data, glosas.data, pages.data]);
+        const allText = JSON.stringify([articles, glosas, pages]);
         const now = Date.now();
         return files.filter(file =>
             !allText.includes(file.name) &&

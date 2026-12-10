@@ -146,60 +146,6 @@ class AuthManager {
     onAuthChange(callback) {
         this.onAuthChangeCallbacks.push(callback);
     }
-
-    /**
-     * Reset hesla - odeslání reset emailu
-     */
-    async resetPassword(email) {
-        try {
-            const { error } = await this.supabaseClient.auth.resetPasswordForEmail(email, {
-                redirectTo: `${window.location.origin}/admin.html`
-            });
-
-            if (error) {
-                console.error('Reset password error:', error);
-                throw error;
-            }
-
-            return {
-                success: true,
-                message: 'Email pro reset hesla byl odeslán'
-            };
-        } catch (error) {
-            console.error('Error in resetPassword:', error);
-            return {
-                success: false,
-                error: error.message || 'Chyba při odesílání reset emailu'
-            };
-        }
-    }
-
-    /**
-     * Aktualizace hesla (po resetu nebo změně)
-     */
-    async updatePassword(newPassword) {
-        try {
-            const { error } = await this.supabaseClient.auth.updateUser({
-                password: newPassword
-            });
-
-            if (error) {
-                console.error('Update password error:', error);
-                throw error;
-            }
-
-            return {
-                success: true,
-                message: 'Heslo bylo úspěšně změněno'
-            };
-        } catch (error) {
-            console.error('Error in updatePassword:', error);
-            return {
-                success: false,
-                error: error.message || 'Chyba při změně hesla'
-            };
-        }
-    }
 }
 
 // Vytvoření globální instance

@@ -10,34 +10,6 @@ class ArticleDatabase {
         this.supabase = supabaseClient;
     }
 
-    // Získání nejnovějšího článku pro hlavní stránku
-    // Vrací jen články se status = 'published'.
-    async getLatestArticle() {
-        try {
-            if (!this.supabase) {
-                console.error('Supabase klient není inicializován');
-                return null;
-            }
-
-            const { data, error } = await this.supabase
-                .from('articles')
-                .select('*')
-                .eq('status', 'published')
-                .order('date', { ascending: false })
-                .limit(1);
-
-            if (error) {
-                console.error('Chyba při načítání nejnovějšího článku:', error);
-                return null;
-            }
-
-            return data && data.length > 0 ? data[0] : null;
-        } catch (error) {
-            console.error('Chyba při komunikaci s databází:', error);
-            return null;
-        }
-    }
-
     // Získání všech publikovaných článků pro archiv (seřazené podle data).
     // Jen sloupce pro seznam – plný text by archiv zbytečně zpomaloval.
     // Pro admin použij getAllDrafts() nebo getAllArticlesIncludingDrafts().

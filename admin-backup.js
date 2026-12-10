@@ -13,17 +13,19 @@ const BACKUP_TABLES = ['articles', 'glosas', 'pages'];
 const BACKUP_BUCKET = 'article-images';
 
 const Backup = {
-    // Všechny řádky tabulky, po tisíci
+    // Všechny řádky tabulky. Supabase vrací na jeden dotaz omezený počet řádků
+    // (výchozí 1000), proto po stránkách. Řazení podle id drží stránky stabilní
+    // a končíme až prázdnou stránkou – funguje i při nižším limitu v nastavení.
     async fetchAllRows(table) {
         const rows = [];
         const pageSize = 1000;
-        for (let from = 0; ; from += pageSize) {
-            const { data, error } = await supabaseClient.from(table).select('*').range(from, from + pageSize - 1);
+        for (;;) {
+            const { data, error } = await supabaseClient.from(table).select('*')
+                .order('id').range(rows.length, rows.length + pageSize - 1);
             if (error) throw error;
+            if (data.length === 0) return rows;
             rows.push(...data);
-            if (data.length < pageSize) break;
         }
-        return rows;
     },
 
     // Cesty všech souborů v bucketu včetně podsložek
