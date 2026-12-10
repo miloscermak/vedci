@@ -1,13 +1,3 @@
-// Import fetch pro Node.js
-const fetch = (() => {
-  try {
-    return require('node-fetch');
-  } catch (e) {
-    // Fallback pro novější Node.js verze
-    return globalThis.fetch;
-  }
-})();
-
 const { requireAuth } = require('./auth-middleware');
 
 exports.handler = async (event, context) => {

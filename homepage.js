@@ -351,40 +351,22 @@ function initNewsletterForm() {
     });
 }
 
-// Odeslání ověřovacího emailu přes Netlify Functions
+// Odeslání ověřovacího emailu přes Netlify Functions.
+// Text emailu sestavuje funkce sama – posíláme jen adresu a token.
 async function sendVerificationEmail(email, verificationToken) {
     try {
-        // Inicializace newsletter generatoru pro ověřovací email
-        const newsletterGen = new NewsletterGenerator();
-        await newsletterGen.loadVerificationTemplate();
-        
-        const emailHTML = newsletterGen.generateVerificationEmailHTML(email, verificationToken);
-        const emailText = newsletterGen.generateVerificationEmailText(email, verificationToken);
-        const subject = newsletterGen.generateVerificationSubject();
-        
-        // Volání Netlify Functions (API klíč je serverside)
         const response = await fetch('/.netlify/functions/send-email', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                to: email,
-                subject: subject,
-                html: emailHTML,
-                text: emailText
-            })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, token: verificationToken })
         });
-        
+
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
             console.error('Netlify Function error:', errorData);
             throw new Error(`Function error: ${response.status}`);
         }
-        
-        const result = await response.json();
-        console.log('Email sent successfully:', result);
-        
+
         return { success: true };
         
     } catch (error) {

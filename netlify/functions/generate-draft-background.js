@@ -5,19 +5,20 @@
 // Pipeline:
 //   1) sestaví prompt podle science-journalism skillu
 //   2) zavolá Anthropic Messages API a získá strukturovaný JSON článek
-//   3) (volitelně) zavolá generate-image funkci k vyrobení ilustrace
+//   3) (volitelně) vygeneruje ilustraci přes OpenAI Images (inline, viz maybeGenerateImage)
 //   4) uloží draft do Supabase přes REST API jako status='draft'
+//
+// Volat smí jen přihlášený admin (Authorization: Bearer <Supabase access token>),
+// jinak by kdokoli mohl pálit kredit Anthropicu a OpenAI.
 //
 // Vyžaduje Netlify env proměnné:
 //   ANTHROPIC_API_KEY     – klíč k Anthropic API
 //   SUPABASE_URL          – např. https://qcwuieppccnozzcsjlxy.supabase.co
 //   SUPABASE_SERVICE_ROLE – service role klíč (kvůli RLS — zápis do articles)
-//   URL                   – Netlify nastavuje automaticky, použijeme pro chain image fn
+//   OPENAI_API_KEY        – klíč k OpenAI Images (jen když se generuje obrázek)
 
-const fetch = (() => {
-  try { return require('node-fetch'); }
-  catch (e) { return globalThis.fetch; }
-})();
+// Node 18+ má fetch vestavěný – žádná závislost není potřeba.
+const { requireAuth } = require('./auth-middleware');
 
 const ANTHROPIC_VERSION = '2023-06-01';
 // Fable 5 je nejschopnější model Anthropicu (dražší než Opus). Kdyby požadavek
@@ -93,7 +94,7 @@ const ARTICLE_TOOL = {
 function corsHeaders() {
   return {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Content-Type': 'application/json'
   };
@@ -308,6 +309,13 @@ exports.handler = async (event) => {
   }
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, headers: corsHeaders(), body: JSON.stringify({ success: false, error: 'Method not allowed' }) };
+  }
+
+  // Background funkce vrací klientovi 202 vždy, takže odmítnutí vidí jen log.
+  const auth = await requireAuth(event);
+  if (!auth.authenticated) {
+    console.warn('[generate-draft] odmítnuto – chybí platné přihlášení');
+    return { ...auth.error, headers: corsHeaders() };
   }
 
   try {

@@ -1,9 +1,9 @@
 // Netlify Background Function: generate-article-image
 // Vstup (POST JSON): { article_id: number }
-// Autorizace: Bearer <Supabase access token> (volitelně – viz verifyUser)
+// Autorizace: Bearer <Supabase access token> – volat smí jen přihlášený admin
 //
 // Dogeneruje / přegeneruje ilustraci k EXISTUJÍCÍMU článku:
-//   1) (volitelně) ověří přihlášení
+//   1) ověří přihlášení
 //   2) načte článek z DB (title, content)
 //   3) nechá Claude napsat anglický editorial prompt z titulku a obsahu
 //   4) OpenAI GPT Image 2.5 vygeneruje obrázek → upload do Supabase Storage
@@ -14,7 +14,8 @@
 // Env: ANTHROPIC_API_KEY, OPENAI_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE,
 //      volitelně ANTHROPIC_IMAGE_MODEL (default claude-opus-5)
 //      a OPENAI_IMAGE_MODEL (default gpt-image-2.5-flare)
-//      a (doporučeno) SUPABASE_ANON_KEY pro ověření přihlášení.
+
+const { requireAuth } = require('./auth-middleware');
 
 const ANTHROPIC_VERSION = '2023-06-01';
 // Vlastní proměnná (ne ANTHROPIC_MODEL), aby přepnutí modelu pro text článků
@@ -43,25 +44,6 @@ function envOrError(name) {
   const v = process.env[name];
   if (!v) throw new Error(`Chybí env proměnná: ${name}`);
   return v;
-}
-
-// Ověření přihlášení. Když SUPABASE_ANON_KEY není nastavený, ověření se přeskočí
-// (aby se nová funkce nerozbila dřív, než přidáš klíč). Jakmile klíč doplníš do
-// Netlify env, ověření se automaticky zapne.
-async function verifyUser(authHeader) {
-  const anonKey = process.env.SUPABASE_ANON_KEY;
-  if (!anonKey) {
-    console.warn('SUPABASE_ANON_KEY není nastavený – přeskakuji ověření přihlášení.');
-    return true;
-  }
-  if (!authHeader) return false;
-  const token = authHeader.replace(/^Bearer\s+/i, '');
-  try {
-    const res = await fetch(`${envOrError('SUPABASE_URL')}/auth/v1/user`, {
-      method: 'GET', headers: { Authorization: `Bearer ${token}`, apikey: anonKey }
-    });
-    return res.ok;
-  } catch (e) { return false; }
 }
 
 async function fetchArticle(id) {
@@ -117,7 +99,7 @@ async function uploadAndGetUrl(buffer) {
   const path = `${FOLDER}/${fileName}`;
   const res = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${path}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey, 'Content-Type': 'image/png', 'cache-control': 'max-age=31536000', 'x-upsert': 'true' },
+    headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey, 'Content-Type': 'image/png', 'cache-control': 'max-age=31536000', 'x-upsert': 'false' },
     body: buffer
   });
   if (!res.ok) throw new Error(`Storage upload ${res.status}: ${await res.text()}`);
@@ -138,8 +120,11 @@ async function updateArticleImage(id, imageUrl, prompt) {
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method not allowed' };
   try {
-    const authHeader = event.headers['authorization'] || event.headers['Authorization'];
-    if (!(await verifyUser(authHeader))) return { statusCode: 401, body: 'Unauthorized' };
+    const auth = await requireAuth(event);
+    if (!auth.authenticated) {
+      console.warn('[generate-article-image] odmítnuto – chybí platné přihlášení');
+      return auth.error;
+    }
 
     const input = JSON.parse(event.body || '{}');
     const id = input.article_id;

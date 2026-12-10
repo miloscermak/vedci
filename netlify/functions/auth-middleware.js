@@ -1,16 +1,9 @@
 /**
  * Auth middleware pro Netlify Functions
- * Ověřuje JWT token z Supabase Auth
+ * Ověřuje JWT token z Supabase Auth (přihlášení v adminu).
+ *
+ * Node 18+ má fetch vestavěný, žádná závislost není potřeba.
  */
-
-// Import pro ověření JWT
-const fetch = (() => {
-  try {
-    return require('node-fetch');
-  } catch (e) {
-    return globalThis.fetch;
-  }
-})();
 
 /**
  * Ověření JWT tokenu ze Supabase
@@ -26,21 +19,21 @@ async function verifySupabaseToken(token) {
     // Odstranění 'Bearer ' prefixu pokud existuje
     const cleanToken = token.replace(/^Bearer\s+/i, '');
 
-    // Ověření tokenu pomocí Supabase API
     const supabaseUrl = process.env.SUPABASE_URL;
-    const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+    // Hlavička apikey jen identifikuje projekt, o přihlášení rozhoduje token.
+    // SUPABASE_ANON_KEY v Netlify env nemusí být, service role klíč tam je vždy.
+    const apiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE;
 
-    if (!supabaseUrl || !supabaseAnonKey) {
+    if (!supabaseUrl || !apiKey) {
       console.error('Missing Supabase configuration');
       return { valid: false, error: 'Server configuration error' };
     }
 
-    // Volání Supabase API pro ověření uživatele
     const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${cleanToken}`,
-        'apikey': supabaseAnonKey
+        'apikey': apiKey
       }
     });
 
@@ -49,11 +42,7 @@ async function verifySupabaseToken(token) {
     }
 
     const user = await response.json();
-
-    return {
-      valid: true,
-      user: user
-    };
+    return { valid: true, user };
 
   } catch (error) {
     console.error('Error verifying token:', error);
@@ -66,7 +55,6 @@ async function verifySupabaseToken(token) {
  * Použití: const auth = await requireAuth(event);
  */
 async function requireAuth(event) {
-  // Získání Authorization header
   const authHeader = event.headers['authorization'] || event.headers['Authorization'];
 
   if (!authHeader) {
@@ -79,7 +67,6 @@ async function requireAuth(event) {
     };
   }
 
-  // Ověření tokenu
   const verification = await verifySupabaseToken(authHeader);
 
   if (!verification.valid) {
@@ -99,74 +86,39 @@ async function requireAuth(event) {
 }
 
 /**
- * Simple in-memory rate limiter
- * Pro produkci by měl být nahrazen Redis nebo podobným řešením
+ * Jednoduchý rate limiter v paměti.
+ * Platí jen v rámci jedné běžící instance funkce – hrubá brzda, ne neprůstřelná ochrana.
  */
 const rateLimitStore = new Map();
 
 /**
- * Rate limiting middleware
  * @param {string} identifier - Identifikátor (IP, email, atd.)
  * @param {number} maxRequests - Maximum požadavků
  * @param {number} windowMs - Časové okno v milisekundách
  */
 function checkRateLimit(identifier, maxRequests = 10, windowMs = 60000) {
   const now = Date.now();
-  const key = `ratelimit:${identifier}`;
 
-  // Získání nebo vytvoření záznamu
-  let record = rateLimitStore.get(key);
+  // Úklid prošlých záznamů rovnou tady – časovač by v serverless prostředí stejně nespolehlivě běžel
+  for (const [key, record] of rateLimitStore.entries()) {
+    if (now > record.resetTime) rateLimitStore.delete(key);
+  }
+
+  const key = `ratelimit:${identifier}`;
+  const record = rateLimitStore.get(key);
 
   if (!record) {
-    record = {
-      count: 1,
-      resetTime: now + windowMs
-    };
-    rateLimitStore.set(key, record);
+    rateLimitStore.set(key, { count: 1, resetTime: now + windowMs });
     return { allowed: true, remaining: maxRequests - 1 };
   }
 
-  // Reset pokud uplynulo časové okno
-  if (now > record.resetTime) {
-    record.count = 1;
-    record.resetTime = now + windowMs;
-    rateLimitStore.set(key, record);
-    return { allowed: true, remaining: maxRequests - 1 };
-  }
-
-  // Kontrola limitu
   if (record.count >= maxRequests) {
-    return {
-      allowed: false,
-      remaining: 0,
-      resetTime: record.resetTime
-    };
+    return { allowed: false, remaining: 0, resetTime: record.resetTime };
   }
 
-  // Inkrementace počítadla
   record.count++;
-  rateLimitStore.set(key, record);
-
-  return {
-    allowed: true,
-    remaining: maxRequests - record.count
-  };
+  return { allowed: true, remaining: maxRequests - record.count };
 }
-
-/**
- * Cleanup staré záznamy z rate limit store (spouštět periodicky)
- */
-function cleanupRateLimitStore() {
-  const now = Date.now();
-  for (const [key, record] of rateLimitStore.entries()) {
-    if (now > record.resetTime) {
-      rateLimitStore.delete(key);
-    }
-  }
-}
-
-// Cleanup každých 5 minut
-setInterval(cleanupRateLimitStore, 5 * 60 * 1000);
 
 module.exports = {
   verifySupabaseToken,

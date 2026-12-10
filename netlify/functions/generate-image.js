@@ -16,10 +16,8 @@
 // Preferovaný poměr stran webu je 1.91:1 (OG karta), proto default 1536x1024
 // (~1.5:1, blízko ideálu a podporovaný velikostí).
 
-const fetch = (() => {
-  try { return require('node-fetch'); }
-  catch (e) { return globalThis.fetch; }
-})();
+// Volat smí jen přihlášený admin (Authorization: Bearer <Supabase access token>).
+const { requireAuth } = require('./auth-middleware');
 
 // OpenAI vypnula gpt-image-1 23. 10. 2026. Flare je rychlá varianta GPT Image 2.5
 // (sunburst je detailnější, ale pomalejší). Env proměnná je tu kvůli příštímu
@@ -32,7 +30,7 @@ const FOLDER = 'articles';
 function corsHeaders() {
   return {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Content-Type': 'application/json'
   };
@@ -100,6 +98,11 @@ exports.handler = async (event) => {
   }
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, headers: corsHeaders(), body: JSON.stringify({ success: false, error: 'Method not allowed' }) };
+  }
+
+  const auth = await requireAuth(event);
+  if (!auth.authenticated) {
+    return { ...auth.error, headers: corsHeaders() };
   }
 
   try {
