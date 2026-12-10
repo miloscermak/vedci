@@ -8,7 +8,7 @@ Stručný kontext projektu a otevřené úkoly. Čtu si tento soubor automaticky
 
 **Vědci zjistili** (vedcizjistili.cz) – web popularizující čerstvé vědecké studie. Tým: Miloš Čermák. Vstupem je vědecká studie (PDF / URL / text), výstupem je strukturovaný popularizační článek + AI obrázek. Editor (Miloš) drafty schvaluje a publikuje.
 
-Detailní přehled stacku najdi v `PROJECT-OVERVIEW.md`. Setup draft pipeline najdi v `DRAFT-PIPELINE.md`.
+Přehled souborů a stacku najdi v `README.md`, setup draft pipeline v `DRAFT-PIPELINE.md`, SQL skripty v `database/README.md`.
 
 ---
 

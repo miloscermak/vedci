@@ -95,9 +95,8 @@ Po uložení env proměnných spusť redeploy (Deploys → Trigger deploy → De
 
 ## 5) Po publikaci
 
-- Veřejný frontend (homepage, archiv, RSS) zobrazuje pouze `status='published'`.
-- Newsletter selector v adminu vidí jen publikované články (drafty nejdou poslat omylem).
-- Pokud chceš článek dočasně stáhnout, použij `articleDB.unpublishArticle(id)` z konzole prohlížeče (UI button přidáme později).
+- Veřejný web (homepage, archiv) zobrazuje pouze `status='published'`.
+- Publikovaný článek jde vrátit mezi koncepty tlačítkem **Stáhnout** v seznamu článků.
 
 ---
 
