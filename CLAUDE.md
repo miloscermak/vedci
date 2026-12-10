@@ -50,8 +50,9 @@ Studie (URL/text)
 - Anthropic API – **vždy Tool Use s input_schema**. Plain-text JSON parsing padá na neeskapovaných uvozovkách v HTML. Tool Use to vyřeší na úrovni API.
 - **Model pro text článků: Claude Fable 5** (`claude-fable-5`, od července 2026; dražší než Opus – $10/$50 za MTok). V `generate-draft-background.js` je server-side fallback na `claude-opus-5` – kdyby Fable požadavek odmítl (přísnější bezpečnostní klasifikátory, u vědeckých studií vzácné, ale možné např. u biomedicínských témat), API automaticky dogeneruje Opusem v rámci téhož volání. Který model reálně psal, je vidět v Netlify logu (`text napsal model: …`). Prompty na obrázky (`generate-article-image-background.js`) jedou na Opus 5.
 - Supabase write z funkce – **service_role klíč**, ne anon. Anon je svázaný RLS.
-- **Funkce volané z adminu chtějí přihlášení.** `generate-draft-background`, `generate-article-image-background`, `generate-image` a `send-newsletter` ověřují hlavičku `Authorization: Bearer <Supabase access token>` přes `requireAuth` v `auth-middleware.js`. Admin token bere z `window.authManager.getAccessToken()`. Background funkce vrací klientovi 202 vždy, takže odmítnutí (401) je vidět jen v Netlify logu (`odmítnuto – chybí platné přihlášení`).
-- **`send-email` je veřejná, ale umí poslat jen ověřovací email.** Bere `{ email, token }`, ověří přes service role, že v `newsletter_subscribers` čeká neověřený záznam s tímhle tokenem, a email sestaví sama ze šablony na webu (`verification-email-template.html`). Předmět ani HTML zvenčí nepřijímá – dřív to byla otevřená brána pro rozesílání čehokoli z `newsletter@vedcizjistili.cz`.
+- **Funkce volané z adminu chtějí přihlášení.** `generate-draft-background`, `generate-article-image-background` a `generate-image` ověřují hlavičku `Authorization: Bearer <Supabase access token>` přes `requireAuth` v `auth-middleware.js`. Admin token bere z `window.authManager.getAccessToken()`. Background funkce vrací klientovi 202 vždy, takže odmítnutí (401) je vidět jen v Netlify logu (`odmítnuto – chybí platné přihlášení`).
+- **Newsletter je zrušený (10. prosince 2026).** Z webu, adminu i funkcí je pryč. `unsubscribe.html` zůstala jen jako statická hláška pro odkazy ze starých emailů. Tabulky `newsletter_subscribers` a `newsletter_emails` v Supabase zůstávají, dokud se nespustí `migrations/2026-12-10-drop-newsletter.sql` (smaže je natrvalo).
+- **Náhledy článků pro sociální sítě dělá Edge Function** `netlify/edge-functions/article-meta.js`. Stránka článku se skládá až v prohlížeči a roboti náhledů JavaScript nespouštějí. Funkce proto robotům (podle User-Agent) doplní do HTML titulek, perex a obrázek článku. Čtenáře nezdržuje, ty pustí rovnou. Když databáze do 3 s neodpoví, pošle původní stránku. Popis se zkracuje stejně jako v `updatePageMeta` v `homepage.js` – měníš-li jedno, změň obojí.
 - **Background Functions = AWS Lambda async invoke = 256 KB request payload limit.** Sync Lambda má 6 MB, ale tu nepoužíváme kvůli timeoutu. Když je studie dlouhá, plné HTML/text studie se přes 256 KB dostane snadno (jeden vědecký paper s plným textem má 200–300 KB) → Lambda invoke vrátí 500 **ještě před** zavoláním kódu, takže **function log zůstane prázdný**. Pokud uvidíš `Function returned 500` + prázdný log, první podezřelá je velikost payloadu.
 - **Řešení dlouhého textu studie: gzip+base64 v adminu.** `admin.html` → `handleAiDraftSubmit`: text > 100 KB se zabalí přes browser `CompressionStream('gzip')`, pošle jako pole `study_text_gzip_b64`. Funkce `generate-draft-background.js` ho dekomprimuje přes `zlib.gunzipSync`. Reálný ratio na vědeckém textu 5–8×, takže do limitu se dostane studie až cca 1.2 MB raw. Když by i po kompresi bylo > 240 KB, admin to odmítne s konkrétní hláškou.
 
@@ -62,7 +63,8 @@ Studie (URL/text)
 | Soubor | Co dělá |
 |---|---|
 | `database.js` | Wrapper třída `ArticleDatabase`. Public read metody filtrují `status='published'`. Draft API: `createDraft`, `publishDraft`, `unpublishArticle`, `getAllDrafts`. Seznamové metody (`getAllArticles`, `getAllArticlesIncludingDrafts`, `getAllDrafts`) tahají jen pár sloupců – plný text a `study_source` (až 1 MB) bere jen `getArticleById` / `getArticleBySlug`. `updateArticle` mění slug jen u konceptu; publikovaný článek si URL nechává. |
-| `homepage.js` | Homepage (jeden dotaz na 11 publikovaných článků + glosa) a stránka článku `?clanek=slug`. Newsletter formulář je v `index.html` jen jednou; na stránce článku ho JS přesune pod článek. |
+| `homepage.js` | Homepage (jeden dotaz na 11 publikovaných článků + glosa) a stránka článku `?clanek=slug`. |
+| `netlify/edge-functions/article-meta.js` | Titulek, perex a obrázek článku v HTML pro roboty náhledů (Facebook, LinkedIn, WhatsApp, X, Slack, Google…). |
 | `admin.html` | Sekce **Rozpracované drafty** + formulář **Vygenerovat nový draft z AI**. Polling DB každých 5s, 3 min timeout. |
 | `admin-images.js` | Zmenšování obrázků v prohlížeči admina (`ImageOptimizer`): převod na WebP (max. šířka 1400 px) při ručním nahrání i po AI generování, tlačítka „Zmenšit obrázky" a „Smazat nepoužívané soubory" v záložce Články. Netlify funkce ukládají PNG z OpenAI a na WebP ho převede až admin; soubory mají roční cache, proto se nikdy nepřepisují pod stejným názvem. |
 | `admin-backup.js` | Tlačítko „Zálohovat" v záložce Články: stáhne obsah tabulek (`data.json`) a všechny obrázky do složky v počítači. Bezplatný tarif Supabase nemá automatické zálohy, proto zálohovat ručně (jen Chrome/Edge). |
@@ -79,7 +81,7 @@ Studie (URL/text)
 - `SUPABASE_URL` – `https://qcwuieppccnozzcsjlxy.supabase.co`
 - `SUPABASE_SERVICE_ROLE` – service role klíč (NIKDY do client-side)
 - `SUPABASE_ANON_KEY` – volitelné; `auth-middleware.js` ho použije jako `apikey` při ověřování přihlášení, jinak vezme service role klíč
-- `RESEND_API_KEY` – existující, pro newsletter
+- `RESEND_API_KEY` – už se nepoužívá (newsletter zrušen), z Netlify jde smazat
 - `ANTHROPIC_MODEL` – volitelné, default `claude-fable-5` (text článků; pozor – tato env proměnná přebíjí default v kódu, takže pokud je nastavená, platí ona)
 - `ANTHROPIC_IMAGE_MODEL` – volitelné, default `claude-opus-5` (model, který píše anglické prompty pro OpenAI Images v `generate-article-image-background.js`; záměrně oddělené od `ANTHROPIC_MODEL`, ať přepnutí textového modelu nezmění zároveň i obrázkový)
 - `OPENAI_IMAGE_MODEL` – volitelné, default `gpt-image-2.5-flare` (model na samotné generování obrázku v OpenAI Images; `gpt-image-2.5-sunburst` je detailnější, ale pomalejší)
@@ -131,6 +133,11 @@ Studie (URL/text)
 6. **Odběratel přidaný z adminu nedostával newsletter** (chybělo `verified: true`). Statistika „Aktivní odběratelé" teď počítá jen ty, kterým newsletter opravdu odejde.
 7. **Úklid.** Smazány zálohy starého designu (`index-old.html`, `index_backup.html`, `styles-old.css`, `styles_backup.css`, `restore_original.sh`), nepoužitý redesign (`homepage-modern.js`, `styles-modern.css`), lokální Express server a PHP proxy, `test.js`, `package.json` (funkce používají vestavěný `fetch`). Node na Netlify 18 → 22. Z adminu pryč nefunkční přepínač „Newsletter sekce" a Google Analytics. `AGENTS.md` je jen odkaz sem.
 8. **Design veřejného webu doladěn** bez změny identity: průsvitná hlavička, jednotná hlavička a patička na všech stránkách, obrázky v poměru stran místo ořezu, čistší stránka článku (h1, doba čtení, typografie mezititulků), meta description a Open Graph, favicon. Opravena lepící se hlavička článku – pravidlo pro `header` platilo i pro `<header>` uvnitř článku, teď je to `body > header`.
+9. **Newsletter zrušen** (už nevycházel). Pryč formulář na webu, záložka v adminu, funkce `send-email` a `send-newsletter`, šablony a `verify-email.html`. Volitelná migrace na smazání tabulek: `migrations/2026-12-10-drop-newsletter.sql`.
+10. **Náhledy článků při sdílení** – Edge Function `article-meta.js`, viz „Co si pamatuj".
+11. **„Smazat nepoužívané soubory" četlo z tabulek nejvýš 1000 řádků.** Nad tisíc článků by obrázky starších článků považovalo za nepoužívané a smazalo je. Teď čte po stránkách (stejně i záloha).
+12. **Ověřeno v ostré Supabase:** registrace nových účtů je vypnutá (`disable_signup`), tabulka `pages` má zapnuté RLS (anonymní zápis odmítne), anon klíč z tabulek newsletteru nic nepřečte.
+13. **SQL skripty sjednoceny** do `database/` (pořadí v `database/README.md`); schéma tabulky `glosas` bylo dřív jen v návodu. Smazány zastaralé návody (`PROJECT-OVERVIEW.md`, `SECURITY-SETUP.md`, `redesign-guide.md`, `zmeny-glosa.md`, `ADMIN-AI-VYLEPSENI.md`, `CHANGELOG-2025-07-25.md`). Knihovna Supabase zafixovaná na verzi 2.120.0.
 
 ---
 
@@ -149,11 +156,7 @@ Studie (URL/text)
 ### Automatizace
 
 5. **Scheduled Netlify Function** – ráno projde RSS feedy (Nature Briefing, Science Daily, Eurek Alert) a předpřipraví drafty bez zásahu editora. Editor pak ráno otevře admin a vidí např. 3 drafty ke schválení. Frequency: 1× denně 6:00.
-6. **Slack/email notifikace o novém draftu** – až bude bod 5, ať mi Resend pošle email „máš X nových draftů" nebo zpráva na Slack.
-
-### Newsletter integrace
-
-7. **Auto-zařazení nově publikovaného článku do dalšího newsletteru.** Aktuálně se newsletter posílá manuálně přes výběr v adminu. Mohlo by to být plánované – např. týdenní zpravodaj zahrnující všechny články za týden, automaticky.
+6. **Slack/email notifikace o novém draftu** – až bude bod 5, ať mi přijde email „máš X nových draftů" nebo zpráva na Slack.
 
 ---
 
@@ -195,4 +198,4 @@ Pokud Miloš chce obrázek vyrobený, zatím to musí udělat externě (ChatGPT/
 
 ---
 
-*Aktualizováno: 10. prosince 2026 (audit projektu: bezpečnost funkcí, newsletter, úklid, design)*
+*Aktualizováno: 10. prosince 2026 (audit projektu, zrušení newsletteru, náhledy článků pro sociální sítě)*

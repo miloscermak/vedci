@@ -6,6 +6,7 @@ Web [vedcizjistili.cz](https://vedcizjistili.cz) převádí čerstvé vědecké 
 
 - **Veřejný web** je statické HTML + vanilla JavaScript. Články, glosy a stránku O projektu čte přímo ze Supabase.
 - **Admin** (`/admin.html`) chrání přihlášení přes Supabase Auth. V adminu se generují koncepty z AI, upravují a publikují články, spravují glosy a stránka O projektu.
+- **Edge Function** (`netlify/edge-functions/article-meta.js`) doplní robotům sociálních sítí titulek, perex a obrázek článku, aby sdílený odkaz měl správný náhled.
 - **Netlify Functions** (`netlify/functions/`) dělají všechno, co potřebuje tajný klíč: psaní článku (Anthropic API) a ilustrace (OpenAI Images). Funkce volané z adminu pustí jen přihlášeného uživatele.
 
 Podrobnosti: `CLAUDE.md` (kontext a pravidla), `DRAFT-PIPELINE.md` (AI pipeline), `database/README.md` (databáze).
@@ -32,6 +33,9 @@ netlify/functions/
   generate-article-image-background.js  nový obrázek k existujícímu článku
   generate-image.js                     samostatné generování obrázku (zatím nevyužité)
   auth-middleware.js                    ověření přihlášení
+
+netlify/edge-functions/
+  article-meta.js                       titulek a obrázek článku pro náhledy na sociálních sítích
 
 database/, migrations/   SQL skripty pro Supabase (spouští se ručně v SQL Editoru)
 ```
