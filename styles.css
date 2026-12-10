@@ -483,6 +483,7 @@ footer {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
+    align-items: center;
     gap: 0.5rem 1.5rem;
     font-family: var(--font-sans);
     font-size: 0.82rem;
@@ -496,6 +497,57 @@ footer {
 
 .footer-content a:hover {
     color: var(--accent);
+}
+
+/* Podpis AIdventu 2026 – převzatý snippet, vlastní barvy a písmo.
+   Musí stát za pravidly .footer-content a, jinak by ho přebarvila. */
+a.aidvent-signature {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    max-inline-size: 100%;
+    min-block-size: 2.65rem;
+    box-sizing: border-box;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid #d2c8b6;
+    border-radius: 0.35rem;
+    background: #f3ecdc;
+    color: #1c1a17;
+    font: 600 0.8125rem/1.2 system-ui, sans-serif;
+    letter-spacing: normal;
+    text-align: left;
+    text-decoration: none;
+    text-transform: none;
+    vertical-align: middle;
+}
+
+a.aidvent-signature:hover {
+    color: #1c1a17;
+}
+
+.aidvent-signature__mark {
+    flex: none;
+    color: #c4301c;
+    font: italic 700 1.45rem/1 Caveat, "Segoe Print", "Bradley Hand", cursive;
+    transform: rotate(-8deg);
+}
+
+.aidvent-signature__credit {
+    display: block;
+    margin-top: 0.12rem;
+    color: #52473d;
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+a.aidvent-signature:hover .aidvent-signature__title {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+a.aidvent-signature:focus-visible {
+    outline: 2px solid #c4301c;
+    outline-offset: 2px;
 }
 
 /* ===== Stavy ===== */
