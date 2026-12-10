@@ -470,6 +470,27 @@ nav a[aria-current="page"]::after {
     color: var(--accent-hover);
 }
 
+/* ===== Box Inspiruj.se na konci homepage ===== */
+.inspiruj-box {
+    margin: 3.5rem 0 0;
+    padding: 2rem 2.25rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--accent-soft) 0%, var(--bg-light) 100%);
+}
+
+.inspiruj-box h2 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.2;
+    margin-bottom: 0.6rem;
+}
+
+.inspiruj-box p {
+    color: var(--text-secondary);
+    margin-bottom: 1.4rem;
+}
+
 /* ===== Patička ===== */
 footer {
     border-top: 1px solid var(--border-light);
@@ -813,7 +834,8 @@ a.aidvent-signature:focus-visible {
         width: 100%;
     }
 
-    .glosa-section {
+    .glosa-section,
+    .inspiruj-box {
         padding: 1.5rem;
     }
 
