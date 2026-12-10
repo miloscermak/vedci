@@ -27,6 +27,40 @@
     --max-width: 720px;
     --font-serif: 'Crimson Text', Georgia, 'Times New Roman', serif;
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --header-bg: rgba(255, 255, 255, 0.86);
+    color-scheme: light dark;
+}
+
+/* Tmavý režim se zapíná podle nastavení systému.
+   Admin má vlastní světlé bloky, proto má na <html> data-theme="light" a zůstává světlý. */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --text-primary: #e8e6e1;
+        --text-secondary: #aeb2ba;
+        --text-muted: #8a8f99;
+        --border-light: #2d3036;
+        --bg: #141518;
+        --bg-light: #1c1e22;
+        --accent: #6cb0ff;
+        --accent-hover: #9dcaff;
+        --accent-soft: #1a2a3d;
+        --success-bg: #15301f;
+        --success-text: #93d6a8;
+        --error-bg: #3a1919;
+        --error-text: #f3a6a6;
+        --header-bg: rgba(20, 21, 24, 0.86);
+    }
+
+    /* Některé články a glosy mají z kopírování natvrdo černé písmo, na tmavém pozadí by zmizelo */
+    :root:not([data-theme="light"]) .article-content [style*="color"],
+    :root:not([data-theme="light"]) .glosa-content [style*="color"] {
+        color: inherit !important;
+        background-color: transparent !important;
+    }
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
 }
 
 html {
@@ -75,7 +109,7 @@ body > header {
     position: sticky;
     top: 0;
     z-index: 100;
-    background: rgba(255, 255, 255, 0.86);
+    background: var(--header-bg);
     backdrop-filter: saturate(180%) blur(12px);
     -webkit-backdrop-filter: saturate(180%) blur(12px);
     border-bottom: 1px solid var(--border-light);
@@ -375,7 +409,7 @@ nav a[aria-current="page"]::after {
     font-family: var(--font-sans);
     font-size: 0.95rem;
     font-weight: 600;
-    color: #fff;
+    color: var(--bg);
     background: var(--text-primary);
     border: none;
     border-radius: 10px;
@@ -399,7 +433,7 @@ nav a[aria-current="page"]::after {
 }
 
 .button-secondary:hover {
-    color: #fff;
+    color: var(--bg);
 }
 
 /* ===== Hlášky ===== */
